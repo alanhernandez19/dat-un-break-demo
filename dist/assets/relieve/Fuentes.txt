@@ -1,0 +1,11 @@
+Relieve de México
+
+Límites de las entidades: INEGI 2020, vía geoBoundaries gbOpen, México ADM0 y ADM1. CC BY 3.0 IGO. Se rasterizaron los límites y se simplificó la línea de costa.
+https://www.geoboundaries.org/
+https://creativecommons.org/licenses/by/3.0/igo/
+
+Altitudes: Mapzen / Registry of Open Data on AWS Terrain Tiles. México: INEGI, Continental relief, 2016. Fuentes globales del conjunto: NOAA ETOPO1, USGS GMTED2010 y SRTM. Alturas exageradas para su visualización.
+https://registry.opendata.aws/terrain-tiles/
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+
+Motor: Three.js r160, MIT. Véase Three-LICENSE.txt.

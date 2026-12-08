@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fbf8ef">
+  <meta name="description" content="Descubre escapadas de DaT Un Break. Explora el relieve de México y encuentra escapadas por estado, fecha y tipo de viaje.">
+  <title>DaT Un Break · Escapadas desde CDMX</title>
+  <link rel="stylesheet" href="assets/fuentes.css">
+  <link rel="stylesheet" href="estilo.css?v=2">
+  <link rel="stylesheet" href="atlas.css?v=4">
+  <script defer src="catalogo.js"></script>
+  <script defer src="logica.js?v=4"></script>
+  <script defer src="destinos.js?v=4"></script>
+  <script defer src="catalogo-vivo.js"></script>
+  <script defer src="relieve-portatil.js?v=4"></script>
+  <script defer src="atlas.js?v=4"></script>
+  <script defer src="app.js?v=4"></script>
+</head>
+<body>
+  <a class="skip" href="#contenido">Ir al contenido</a>
+  <header class="cabecera">
+    <div class="envoltura barra">
+      <a class="marca" href="#inicio" aria-label="DaT Un Break, inicio"><span class="emblema" aria-hidden="true">db</span><span>DaT Un<br><strong>Break.</strong></span></a>
+      <nav aria-label="Menú principal" id="menu">
+        <a href="#mapa" data-nav="mapa">Mapa</a>
+        <a href="#viajes" data-nav="viajes">Próximos viajes</a>
+        <a href="#nosotros" data-nav="nosotros">Nosotros</a>
+        <a href="#faq" data-nav="faq">Preguntas frecuentes</a>
+      </nav>
+      <button class="boton borde compacto" type="button" data-chat>Planear viaje</button>
+      <button class="menu-boton" id="menu-boton" type="button" aria-expanded="false" aria-controls="menu">Menú</button>
+    </div>
+  </header>
+  <main id="contenido" tabindex="-1"></main>
+  <footer class="pie" id="pie"></footer>
+  <button class="chat-flotante" type="button" data-chat aria-label="Abrir el asistente de viajes"><span aria-hidden="true" class="burbuja"></span><span>Asistente</span></button>
+  <dialog id="chat" aria-labelledby="chat-titulo">
+    <div class="chat-cabecera">
+      <div><p class="micro">DaT Un Break</p><h2 id="chat-titulo">Asistente de viajes</h2></div>
+      <button type="button" class="icono" data-cerrar-chat aria-label="Cerrar asistente">×</button>
+    </div>
+    <div id="chat-mensajes" class="chat-mensajes" role="log" aria-live="polite" aria-label="Conversación"></div>
+    <div id="chat-acciones" class="chat-acciones"></div>
+    <form id="chat-forma" class="chat-forma">
+      <label class="sr" for="chat-entrada">Tu mensaje</label>
+      <input id="chat-entrada" type="text" maxlength="240" placeholder="¿Qué viaje buscas?" autocomplete="off">
+      <button class="boton accion compacto" type="submit">Enviar</button>
+    </form>
+  </dialog>
+  <noscript>Activa JavaScript para consultar las salidas y usar el asistente de viajes.</noscript>
+</body>
+</html>

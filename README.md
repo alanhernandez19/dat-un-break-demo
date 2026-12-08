@@ -1,0 +1,41 @@
+# DaT Un Break
+
+Demo independiente de navegación y consulta de viajes. Las fichas y los precios proceden de la fuente pública de la agencia; la demo no confirma reservas ni disponibilidad.
+
+## Publicación web
+
+El sitio es estático y puede publicarse con GitHub Pages desde la raíz de la rama `demo/dat-un-break`. `index.html` abre la aplicación de `dist/` y mantiene la ruta de navegación. No requiere Python en el alojamiento web; `servidor.py` se utiliza únicamente para abrir la demo localmente.
+
+El ZIP local y los temporales de prueba se excluyen del repositorio. Las fuentes y atribuciones del mapa están en [Fuentes.txt](dist/assets/relieve/Fuentes.txt).
+
+## Abrir en el navegador
+
+Abre `index.html` en un navegador moderno. El mapa, el catálogo y el asistente funcionan sin instalar programas. WhatsApp necesita conexión para abrir la conversación.
+
+Si ya usas localhost, este comando abre la misma demo con el servidor que viene en la carpeta del proyecto.
+
+```powershell
+& "$env:USERPROFILE\anaconda3\python.exe" "$env:USERPROFILE\Documents\Codex\DaT_Un_Break_Windows\servidor.py"
+```
+
+El servidor abre la demo en el navegador. Mantén PowerShell abierto mientras la usas. Si ya está iniciado y acabas de actualizar el ZIP, recarga la página con `Ctrl + F5`.
+
+## Explorar la demo
+
+En el mapa puedes girar el relieve, cambiar a una vista cenital y entrar a un estado. Los estados con salidas tienen un tono más marcado. Dentro de cada estado puedes acercarte a un destino, elegir el tour y la fecha, y abrir su ficha. Cuando WebGL está desactivado o se abre el archivo directamente, el mapa gira y acerca el relieve con Canvas 2D. Las alturas están exageradas para que se aprecie el relieve. La línea entre CDMX y el destino indica la conexión, y los marcadores representan lugares o regiones de referencia. Consulta las [fuentes del mapa](dist/assets/relieve/Fuentes.txt).
+
+El catálogo ofrece lista, calendario, filtros, fichas y galerías. El asistente acepta texto y respuestas guiadas, y abre una página de recomendaciones con las preferencias aplicadas. Desde cada ficha puedes calcular el total del grupo y abrir un mensaje en WhatsApp para consultar disponibilidad con la agencia.
+
+## Datos
+
+La página consulta la misma fuente pública de productos que utiliza la web de la agencia. Se muestran las salidas vigentes de esa publicación. Si falla la consulta, se usa la captura incluida del 8 de diciembre de 2026, con 125 salidas y 109 fichas con información detallada. Algunas fotos adicionales de las galerías se cargan desde el sitio original. Confirma disponibilidad, condiciones y puntos de encuentro directamente con DaT Un Break.
+
+## Cómo etiquetar nuevas salidas
+
+La agencia puede seguir publicando en su plataforma habitual. El mapa lee las fechas y estados publicados. Para aclarar el destino de un tour nuevo, se puede incluir una sola línea en su descripción.
+
+```text
+[MAPA] Puebla | Cuetzalan [/MAPA]
+```
+
+Usa el nombre del estado y de la localidad principal. Cuando solo se conoce el estado, el mapa muestra una referencia regional. Las salidas pendientes de ubicación siguen disponibles en el catálogo.
