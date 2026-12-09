@@ -41,3 +41,21 @@ La agencia puede seguir publicando en su plataforma habitual. El mapa lee las fe
 ```
 
 Usa el nombre del estado y de la localidad principal. Cuando solo se conoce el estado, el mapa muestra una referencia regional. Las salidas pendientes de ubicación siguen disponibles en el catálogo.
+
+## Pruebas
+
+Las pruebas unitarias se ejecutan desde la raíz con Node.js 22 o posterior.
+
+```powershell
+node --test tests/logica.test.cjs
+```
+
+Para probar los recorridos en Chromium, instala Playwright y su navegador. Esta suite también usa Python para comprobar `servidor.py`. Define `DTB_PYTHON` si el ejecutable de Python tiene otra ruta.
+
+```powershell
+npm install --no-save --package-lock=false playwright
+npx playwright install chromium
+node --test tests/*.test.cjs
+```
+
+Los recorridos usan un servidor local, una fecha fija para el catálogo incluido y respuestas simuladas del catálogo remoto. En Chromium también se ejecuta un recorrido con pantalla y controles táctiles de iPhone emulados.

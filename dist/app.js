@@ -139,7 +139,8 @@ function filterForm(filters, page) {
 }
 
 function calendar(filters, result) {
-  const found = result[0]?.date.slice(0,7) || trips[0].date.slice(0,7);
+  const firstDate = result[0]?.date || trips[0]?.date || D.today();
+  const found = firstDate.slice(0,7);
   const active = /^\d{4}-\d{2}$/.test(filters.month || "") && D.dateValid(filters.month + "-01") ? filters.month : found;
   const monthDate = D.dateFrom(active + "-01");
   const move = amount => new Date(Date.UTC(monthDate.getUTCFullYear(), monthDate.getUTCMonth()+amount, 1, 12)).toISOString().slice(0,7);
