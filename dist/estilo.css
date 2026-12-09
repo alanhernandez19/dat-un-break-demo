@@ -178,6 +178,8 @@
   .burbuja { width: 17px; height: 14px; border: 2px solid var(--lima); border-radius: 5px 5px 5px 1px; transform: translateY(-1px); }
   #chat { padding: 0; width: min(100% - 18px, 440px); max-width: none; max-height: min(680px,100% - 20px); border: 1px solid var(--linea); border-radius: 12px; color: var(--tinta); background: var(--marfil); box-shadow: 0 14px 70px #071b1370; margin: auto 12px 12px auto; }
   #chat[open] { display: grid; grid-template-rows: auto minmax(110px,1fr) auto auto; }
+  #chat:not([open]) { display: none; }
+  #chat[data-portatil] { position: fixed; inset: auto 8px 8px auto; z-index: 100; margin: 0; }
   #chat::backdrop { background: #102c265c; }
   .chat-cabecera { background: var(--pino); color: var(--marfil); display: flex; justify-content: space-between; gap: 9px; align-items: center; padding: 14px; }
   .chat-cabecera h2 { font-size: 2rem; }

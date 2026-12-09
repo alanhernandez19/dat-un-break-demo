@@ -8,6 +8,8 @@ const chat = document.querySelector("#chat");
 const messages = document.querySelector("#chat-mensajes");
 const chatActions = document.querySelector("#chat-acciones");
 const Atlas = window.DTB_ATLAS;
+const startup = window.DTBInicio;
+const nativeDialog = typeof chat.showModal === "function";
 let categoryOptions = D.categories.filter(name => trips.some(t => t.category === name)).map(name => [name,name]);
 const snapshot = "2026-12-08";
 const groupPhoto = "assets/foto-0a691bae190a.webp";
@@ -69,7 +71,7 @@ function input(name,label,value="",attrs="",classes="") {
   return '<div class="' + e(classes) + '"><label for="f-' + e(name) + '">' + e(label) + '</label><input id="f-' + e(name) + '" name="' + e(name) + '" value="' + e(value) + '" ' + attrs + "></div>";
 }
 function photo(url,alt,extra="") {
-  return '<img src="' + e(url) + '" alt="' + e(alt) + '" ' + extra + ">";
+  return '<img src="' + e(startup.asset(url)) + '" alt="' + e(alt) + '" ' + extra + ">";
 }
 function action(label,url,classes="pino",other="") {
   return '<a class="boton ' + classes + '" href="' + e(url) + '" ' + other + ">" + e(label) + "</a>";
@@ -98,7 +100,7 @@ function renderHome() {
       <div class="portal-acciones"><p>Recorre el mapa, encuentra tu próxima escapada y revisa qué fechas están publicadas.</p>
         <div class="flex">${action("Ver viajes",href("viajes"),"accion")}<button class="boton borde" type="button" data-chat>Ayúdame a elegir</button></div></div>
     </section>
-    ${window.DTBAtlas.markup()}
+    ${window.DTBAtlas ? window.DTBAtlas.markup() : ""}
     <div class="envoltura portal-catalogo">
       <form id="buscar-inicio" class="busqueda-directa form-linea" aria-label="Buscar salidas">
         ${input("q","¿A dónde quieres ir?","",'type="search" placeholder="Ej. Huasteca Potosina"',"campo-buscar")}
@@ -113,7 +115,11 @@ function renderHome() {
       <div class="foto">${photo(groupPhoto,"Grupo de DaT Un Break durante un recorrido en la Huasteca Potosina",'loading="lazy" decoding="async"')}</div>
       <div><h2>Viajes en grupo</h2><p>DaT Un Break organiza desde salidas de un día hasta escapadas de varios días por México.</p><div class="flex">${action("Conoce al equipo","#nosotros","borde")}</div></div>
     </div></section>`;
-  atlasControl=window.DTBAtlas.mount(main.querySelector(".atlas"),trips,href);
+  try {
+    atlasControl=window.DTBAtlas?.mount(main.querySelector(".atlas"),trips,href);
+  } catch (error) {
+    console.warn("DaT Un Break: mapa no disponible",error);
+  }
 }
 
 function filterForm(filters, page) {
@@ -352,7 +358,13 @@ function chatLink(label,url) {
 
 function openChat(trip) {
   if (trip) chatSession.trip=trip;
-  if (!chat.open) chat.showModal();
+  if (nativeDialog) {
+    if (!chat.open) chat.showModal();
+  } else {
+    chat.setAttribute("open","");
+    chat.setAttribute("data-portatil","");
+    chat.setAttribute("role","dialog");
+  }
   chatSession.open=true;
   if (!chatSession.history.length) {
     chatMessage("Hola. Cuéntame qué viaje buscas. Por ejemplo, «senderismo para dos, un sábado, hasta $1,200». También puedo hacerte unas preguntas.");
@@ -365,6 +377,11 @@ function openChat(trip) {
   } else if (chatSession.step < 0) setChatActions();
   document.querySelector("#chat-entrada").focus();
 }
+function closeChat() {
+  if (nativeDialog) chat.close();
+  else chat.removeAttribute("open");
+  chatSession.open=false;
+}
 function setChatActions() {
   chatActions.replaceChildren();
   chatButton("Ayúdame a elegir",startGuided,"pino");
@@ -376,7 +393,7 @@ function setChatActions() {
 }
 function openRecommendations() {
   const data={...chatSession.filters,count:chatSession.count};
-  if (chat.open) chat.close();
+  if (chatSession.open) closeChat();
   go("recomendaciones",data);
 }
 function showAdvice() {
@@ -517,7 +534,7 @@ document.addEventListener("click",event=>{
   } else if (target.hasAttribute("data-chat")) {
     openChat(byId.get(target.dataset.trip));
   } else if (target.hasAttribute("data-cerrar-chat")) {
-    chat.close();
+    closeChat();
   } else if (target.hasAttribute("data-ver-reserva")) {
     document.querySelector("#resumen-salida")?.focus({preventScroll:true});
     document.querySelector("#resumen-salida")?.scrollIntoView({block:"start"});
@@ -528,7 +545,7 @@ document.addEventListener("click",event=>{
     window.scrollTo({top,behavior:"instant"});
     document.querySelector("[data-more]")?.focus({preventScroll:true});
   } else if (target.dataset.photo) {
-    document.querySelector("#imagen-viaje").src=target.dataset.photo;
+    document.querySelector("#imagen-viaje").src=startup.asset(target.dataset.photo);
     for(const button of document.querySelectorAll("[data-photo]")) button.setAttribute("aria-pressed",String(button===target));
   }
 });
@@ -558,10 +575,14 @@ document.addEventListener("submit",event=>{
   }
 });
 chat.addEventListener("close",()=> { chatSession.open=false; });
+chat.addEventListener("keydown",event=>{
+  if (!nativeDialog && event.key==="Escape") closeChat();
+});
 window.addEventListener("hashchange",()=>render());
 document.querySelector(".marca").innerHTML=photo("assets/marca.webp","DaT Un Break",'class="wordmark"');
 renderFooter();
 render();
+startup.ready();
 
 function applyLiveCatalog(next) {
   syncedCatalog=true;
@@ -575,9 +596,12 @@ function applyLiveCatalog(next) {
     atlasControl.refresh(trips);
     const featured=main.querySelector(".destacadas");
     if (featured) featured.innerHTML=D.groupsFor(trips).slice(0,3).map(group=>card(group)).join("");
-  } else if (!chat.open&&(!showing.id||!keep.has(showing.id)||showing.name==="salida")) {
+  } else if (!chatSession.open&&(!showing.id||!keep.has(showing.id)||showing.name==="salida")) {
     render({keepScroll:true});
   }
   renderFooter();
 }
-window.DTBCatalogoVivo?.refresh(trips).then(applyLiveCatalog).catch(()=>{});
+startup.load("catalogo-vivo.js?v=5")
+  .then(()=>window.DTBCatalogoVivo.refresh(trips))
+  .then(applyLiveCatalog)
+  .catch(error=>console.warn("DaT Un Break: se conserva el catálogo local",error));

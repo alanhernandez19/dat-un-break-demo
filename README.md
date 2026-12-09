@@ -4,7 +4,9 @@ Demo independiente de navegación y consulta de viajes. Las fichas y los precios
 
 ## Publicación web
 
-El sitio es estático y puede publicarse con GitHub Pages desde la raíz de la rama `demo/dat-un-break`. `index.html` abre la aplicación de `dist/` y mantiene la ruta de navegación. No requiere Python en el alojamiento web; `servidor.py` se utiliza únicamente para abrir la demo localmente.
+El sitio es estático y se publica desde la raíz de la rama `demo/dat-un-break`. La URL principal y `dist/index.html` cargan directamente la misma aplicación. `servidor.py` sirve la entrada de `dist/` para uso local.
+
+Si cambia el HTML de entrada, edita `dist/index.html` y ejecuta `python sincronizar_entrada.py` para actualizar la entrada de GitHub Pages. No hace falta ejecutar este comando para abrir la demo.
 
 El ZIP local y los temporales de prueba se excluyen del repositorio. Las fuentes y atribuciones del mapa están en [Fuentes.txt](dist/assets/relieve/Fuentes.txt).
 

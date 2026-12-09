@@ -7,15 +7,68 @@
   <meta name="description" content="Descubre escapadas de DaT Un Break. Explora el relieve de México y encuentra escapadas por estado, fecha y tipo de viaje.">
   <title>DaT Un Break · Escapadas desde CDMX</title>
   <link rel="stylesheet" href="assets/fuentes.css">
-  <link rel="stylesheet" href="estilo.css?v=2">
+  <link rel="stylesheet" href="estilo.css?v=5">
   <link rel="stylesheet" href="atlas.css?v=4">
-  <script defer src="catalogo.js"></script>
-  <script defer src="logica.js?v=4"></script>
-  <script defer src="destinos.js?v=4"></script>
-  <script defer src="catalogo-vivo.js"></script>
-  <script defer src="relieve-portatil.js?v=4"></script>
-  <script defer src="atlas.js?v=4"></script>
-  <script defer src="app.js?v=4"></script>
+  <script defer data-esencial src="catalogo.js"></script>
+  <script defer data-esencial src="logica.js?v=5"></script>
+  <script defer data-esencial src="destinos.js?v=4"></script>
+  <script defer src="atlas.js?v=5"></script>
+  <script defer data-esencial id="dtb-app" src="app.js?v=5"></script>
+  <script>
+    (function () {
+      var ready = false;
+      var failed = false;
+      var scripts = document.querySelectorAll("script[data-esencial]");
+      var base = new URL(".", document.getElementById("dtb-app").src);
+      var optional = {};
+      function asset(path) { return new URL(path, base).href; }
+      function showError() {
+        if (ready || !failed) return;
+        var loading = document.getElementById("inicio-cargando");
+        var recovery = document.getElementById("inicio-recuperar");
+        if (!loading || !recovery) return;
+        document.getElementById("contenido").hidden = true;
+        loading.hidden = true;
+        recovery.hidden = false;
+        document.getElementById("inicio-recargar").href = location.href;
+      }
+      function fail(reason) {
+        if (ready) return;
+        failed = true;
+        console.error("DaT Un Break: fallo durante el arranque", reason);
+        showError();
+      }
+      window.addEventListener("error", function (event) {
+        var script = event.target;
+        if (script && script.nodeName === "SCRIPT" && script.hasAttribute("data-esencial")) fail(script.src);
+        for (var i = 0; event.filename && i < scripts.length; i++) {
+          if (event.filename === scripts[i].src) { fail(event.message); break; }
+        }
+      }, true);
+      window.addEventListener("unhandledrejection", function (event) { fail(event.reason); });
+      document.addEventListener("DOMContentLoaded", showError);
+      var timeout = setTimeout(function () { fail("Tiempo de carga agotado"); }, 12000);
+      window.DTBInicio = {
+        asset: asset,
+        load: function (path) {
+          if (!optional[path]) optional[path] = new Promise(function (resolve, reject) {
+            var script = document.createElement("script");
+            script.src = asset(path);
+            script.onload = resolve;
+            script.onerror = function () { reject(Error("No se pudo cargar " + path)); };
+            document.head.appendChild(script);
+          });
+          return optional[path];
+        },
+        ready: function () {
+          ready = true;
+          clearTimeout(timeout);
+          document.getElementById("contenido").hidden = false;
+          document.getElementById("inicio-estado").hidden = true;
+        }
+      };
+    })();
+  </script>
 </head>
 <body>
   <a class="skip" href="#contenido">Ir al contenido</a>
@@ -32,6 +85,25 @@
       <button class="menu-boton" id="menu-boton" type="button" aria-expanded="false" aria-controls="menu">Menú</button>
     </div>
   </header>
+  <section class="portal-intro envoltura" id="inicio-estado" aria-labelledby="inicio-marca">
+    <div>
+      <p class="portal-origen"><span></span> Salidas desde CDMX y Estado de México</p>
+      <h1 id="inicio-marca">México, <em>más cerca.</em></h1>
+    </div>
+    <div class="portal-acciones">
+      <p>Recorre el mapa, encuentra tu próxima escapada y revisa qué fechas están publicadas.</p>
+      <p id="inicio-cargando" class="secundario" role="status">Cargando viajes y destinos…</p>
+      <div id="inicio-recuperar" role="alert" hidden>
+        <p>La página no terminó de cargar. Puedes intentar de nuevo.</p>
+        <a id="inicio-recargar" class="boton pino" href="">Intentar de nuevo</a>
+      </div>
+      <noscript>
+        <style>#inicio-cargando { display: none; }</style>
+        <p>Puedes consultar las salidas en el sitio de DaT Un Break. Para explorar el mapa en esta página, activa JavaScript.</p>
+      </noscript>
+      <p><a class="texto-link" href="https://datunbreak.com.mx/">Consultar viajes con DaT Un Break</a></p>
+    </div>
+  </section>
   <main id="contenido" tabindex="-1"></main>
   <footer class="pie" id="pie"></footer>
   <button class="chat-flotante" type="button" data-chat aria-label="Abrir el asistente de viajes"><span aria-hidden="true" class="burbuja"></span><span>Asistente</span></button>
@@ -48,6 +120,5 @@
       <button class="boton accion compacto" type="submit">Enviar</button>
     </form>
   </dialog>
-  <noscript>Activa JavaScript para consultar las salidas y usar el asistente de viajes.</noscript>
 </body>
 </html>

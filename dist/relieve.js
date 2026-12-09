@@ -157,7 +157,13 @@ export async function createRelief(view, callbacks) {
     camera.lookAt(target);
     camera.updateProjectionMatrix();
     renderer.setSize(width,heightPx,false);
-    renderer.render(scene,camera);
+    try {
+      renderer.render(scene,camera);
+    } catch (error) {
+      console.warn("DaT Un Break: error al dibujar el relieve",error);
+      callbacks.fallback();
+      return;
+    }
     function place(node, point) {
       const p=point.clone().project(camera);
       node.hidden=Math.abs(p.x)>1.01 || Math.abs(p.y)>1.01;

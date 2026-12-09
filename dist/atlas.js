@@ -17,13 +17,13 @@ window.DTBAtlas = (() => {
   function markup() {
     return `<section class="atlas envoltura" id="mapa-destinos" aria-label="Mapa interactivo de destinos">
       <div class="atlas-escena"><div class="atlas-visual" data-relieve>
-        <img class="atlas-fallback" src="assets/relieve/vista.webp" alt="Vista del relieve de México">
+        <img class="atlas-fallback" src="${safe(window.DTBInicio.asset("assets/relieve/vista.webp"))}" alt="Vista del relieve de México">
         <div class="atlas-pines" data-pins></div>
         <div class="atlas-titulo"><span data-atlas-title>Mapa de destinos</span><small data-atlas-sum></small></div>
         <div class="atlas-vistas" aria-label="Perspectiva del mapa" hidden><button type="button" data-view="relief" aria-pressed="true">Relieve</button><button type="button" data-view="flat" aria-pressed="false">Desde arriba</button></div>
         <div class="atlas-controles" aria-label="Controles del mapa" hidden>${controls.map(([command,label,d])=>`<button type="button" data-view="${command}" aria-label="${label}" title="${label}">${symbol(d)}</button>`).join("")}</div>
         <div class="atlas-hover" data-atlas-hover aria-hidden="true" hidden></div>
-        <div class="atlas-pie-mapa"><span data-map-instruction></span><a href="assets/relieve/Fuentes.txt" target="_blank" rel="noopener">Fuentes del mapa</a></div>
+        <div class="atlas-pie-mapa"><span data-map-instruction></span><a href="${safe(window.DTBInicio.asset("assets/relieve/Fuentes.txt"))}" target="_blank" rel="noopener">Fuentes del mapa</a></div>
       </div></div>
       <aside class="atlas-panel" aria-label="Explorar destinos">
         <div class="atlas-ruta" data-atlas-ruta hidden></div>
@@ -67,7 +67,7 @@ window.DTBAtlas = (() => {
     const browse=(key="")=>link("viajes",{mapa:key,period:"upcoming"});
     const details=trip=>link("salida/"+trip.id);
     function dateLine(trip) {return `${D.dateText(trip.date,"short")} · ${D.tripDays(trip.days)}`;}
-    function photo(trip) {return `<a href="${safe(details(trip))}" class="atlas-imagen" aria-label="Ver ficha de ${safe(trip.title)}"><img src="${safe(trip.image)}" alt="" loading="lazy" decoding="async"></a>`;}
+    function photo(trip) {return `<a href="${safe(details(trip))}" class="atlas-imagen" aria-label="Ver ficha de ${safe(trip.title)}"><img src="${safe(window.DTBInicio.asset(trip.image))}" alt="" loading="lazy" decoding="async"></a>`;}
     function cta(url,label) {return `<a class="boton pino atlas-enlace" href="${safe(url)}">${safe(label)} ${arrow}</a>`;}
     function featured() {
       const trip=data.byPlace.get("huasteca")?.trips[0] || data.scheduled[0];
@@ -185,6 +185,8 @@ window.DTBAtlas = (() => {
     }
     function stillImage() {
       model?.destroy(); model=null;
+      view.querySelector(".atlas-canvas")?.remove();
+      view.querySelector("[data-pins]").replaceChildren();
       view.classList.remove("atlas-renderizado");
       for (const node of root.querySelectorAll(".atlas-vistas,.atlas-controles")) node.hidden=true;
       instruction.textContent="Explora por estado";
@@ -192,8 +194,13 @@ window.DTBAtlas = (() => {
     function usePortable() {
       if (disposed) return;
       stillImage();
-      view.querySelector("[data-pins]").replaceChildren();
-      window.DTBRelievePortatil.create(view,callbacks).then(activate).catch(stillImage);
+      window.DTBInicio.load("relieve-portatil.js?v=5")
+        .then(()=>disposed ? undefined : window.DTBRelievePortatil.create(view,callbacks))
+        .then(activate)
+        .catch(error=>{
+          console.warn("DaT Un Break: se muestra la imagen del mapa",error);
+          if (!disposed) stillImage();
+        });
     }
     const callbacks={state:name=>selectState(name,true),destination:id=>id.startsWith("estado:")?selectState(id.slice(7),true):selectPlace(id,true),fallback:usePortable,
       hover(name,x,y) {
@@ -207,7 +214,10 @@ window.DTBAtlas = (() => {
     };
     refresh(trips);
     if (location.protocol==="file:") usePortable();
-    else import("./relieve.js?v=4").then(module=>module.createRelief(view,callbacks)).then(activate).catch(usePortable);
+    else import(window.DTBInicio.asset("relieve.js?v=5"))
+      .then(module=>disposed ? undefined : module.createRelief(view,callbacks))
+      .then(activate)
+      .catch(usePortable);
     return {refresh,destroy() {disposed=true; model?.destroy();}};
   }
   function spreadMarkers(view,nodes) {

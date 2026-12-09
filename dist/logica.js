@@ -77,7 +77,7 @@
 
   function tagsFor(filters, count = 0) {
     return [
-      filters.category && "tipo:" + standard(filters.category).replaceAll(" ","-"),
+      filters.category && "tipo:" + standard(filters.category).replace(/ /g,"-"),
       filters.date && "fecha:" + filters.date,
       filters.day && "dia:" + filters.day,
       filters.period === "weekend" && "periodo:fin-de-semana",

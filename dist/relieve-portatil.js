@@ -29,7 +29,7 @@ window.DTBRelievePortatil = (() => {
   function readData() {
     return new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src="assets/relieve/datos-locales.js";
+      script.src=window.DTBInicio.asset("assets/relieve/datos-locales.js");
       script.onload=()=>resolve(window.DTB_RELIEVE_LOCAL);
       script.onerror=()=>reject(Error("No se pudo abrir la malla de elevación"));
       document.head.append(script);
