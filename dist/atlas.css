@@ -7,6 +7,8 @@
   --muted: #4b6259;
   --lima: #deead1;
   --guayaba: #f2a17e;
+  --terracota: #91472f;
+  --verde-suave: #e5ecdc;
   --linea: #d1dacd;
   --ancho: 1376px;
 }
@@ -14,17 +16,116 @@
 .barra { min-height: 68px; }
 .barra nav a { font-weight: 730; }
 .barra nav a:hover, .barra nav a[aria-current] { border-color: #bb5b3d; }
-.cabecera :focus-visible { outline-color: #9f472c; }
-.barra .boton.borde { background: #e5ecda; border-color: transparent; }
+:focus-visible { outline-color: var(--terracota); }
+.barra .boton.borde { background: var(--verde-suave); border-color: transparent; }
 .barra .wordmark { height: 42px; }
 .boton { border-radius: 11px; }
 .boton.borde { border-color: #b4c3b2; }
 .boton.accion:hover { background: #ed9470; }
 .tarjeta,.panel { border-radius: 16px; }
+.tarjeta-body > .secundario { color: var(--muted); }
 .form-linea input,.campos input,.form-linea select,.campos select { border-radius: 9px; }
 .chat-flotante { box-shadow: 0 8px 26px #1e3d3060; }
-.pie { background: #e5ecdc; color: var(--tinta); }
+.chat-cabecera { background: var(--verde-suave); color: var(--tinta); }
+.pie { background: var(--verde-suave); color: var(--tinta); }
 .pie small { color: var(--muted); }
+.pie { position:relative; isolation:isolate; }
+.pie::before {
+  content:""; position:absolute; inset:0 0 0 auto; width:min(47%,520px); z-index:-1; pointer-events:none;
+  background:repeating-radial-gradient(ellipse at 100% 112%,transparent 0 19px,#68866b28 20px 21px,transparent 22px 30px);
+  mask-image:linear-gradient(110deg,transparent 12%,#000 86%);
+}
+.chat-resultados { flex:none; }
+.chat-resultados a { position:relative; display:grid; gap:2px; padding:9px 30px 9px 11px; background:#fffdf6; }
+.chat-resultados a:hover { background:#edf2e4; }
+.chat-resultados a::after { content:"→"; position:absolute; right:11px; top:50%; transform:translateY(-50%); }
+.chat-resultados a small { font-weight:600; color:var(--muted); }
+.chat-mapa { display:inline-flex; align-items:center; gap:7px; }
+.chat-mapa::before {
+  content:""; width:10px; height:10px; border:1.5px solid currentColor; border-radius:50% 50% 50% 0;
+  transform:rotate(-45deg); flex:none;
+}
+.catalogo-diseno.sin-filtros { grid-template-columns:minmax(0,1fr); }
+.cabecera-recomendaciones { padding-block:clamp(22px,4vw,54px) 15px; }
+.cabecera-recomendaciones h1 { font-size:clamp(2.25rem,7vw,5rem); }
+.tipos-break { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px; }
+.tipo-break { display:grid; overflow:hidden; border:1px solid #d1dacd; border-radius:13px; background:#fffdf6; text-decoration:none; }
+.tipo-break img { aspect-ratio:2/1; width:100%; height:auto; object-fit:cover; }
+.tipo-break span { display:grid; gap:2px; padding:13px 15px 15px; }
+.tipo-break strong { font:400 clamp(1.55rem,2.4vw,2.2rem)/1 var(--serif); }
+.tipo-break small { color:var(--muted); font-size:.82rem; }
+.tipo-break:hover { background:#e8efdf; border-color:#91a99a; }
+.como-viajamos { display:grid; gap:11px; margin:13px 0 20px; }
+.como-viajamos dt { font-weight:800; }
+.como-viajamos dd { margin:0; color:var(--muted); }
+.viajeros-voces { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.viajeros-voces blockquote { margin:0; padding:16px 18px; background:#edf1e6; border-radius:0 0 12px 12px; border-top:2px solid #9bb9a6; }
+.viajeros-voces blockquote p { font:400 clamp(1.35rem,2vw,1.95rem)/1.2 var(--serif); }
+.testimonio-original { display:block; width:88px; height:auto; margin-bottom:9px; }
+.viajeros-voces footer { margin-top:12px; color:var(--muted); font-weight:750; font-size:.8rem; }
+.novedades { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; padding:20px clamp(16px,3vw,30px); margin-block:0 38px; background:var(--verde-suave); border-radius:13px; }
+.novedades h2 { font-size:clamp(1.8rem,3vw,2.75rem); }
+.novedades p,.filtro-abordaje { color:var(--muted); font-size:.84rem; }
+.historia-dat { padding-block:0 20px; }
+.historia-dat p { max-width:64ch; }
+#equipo,#titulo-equipo,#abordaje { scroll-margin-top:88px; }
+.equipo-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; }
+.equipo-grid figure { min-width:0; margin:0; overflow:hidden; border:1px solid var(--linea); border-radius:12px; background:var(--marfil); }
+.equipo-grid img { display:block; width:100%; height:auto; aspect-ratio:4/5; object-fit:cover; object-position:50% 40%; }
+.equipo-grid figcaption { padding:9px 10px; font-weight:750; }
+.como-viajamos-cabecera { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+#maleta { width:clamp(70px,10vw,135px); height:auto; object-fit:contain; }
+.destacadas {
+  grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:calc((100% - 26px)/3);
+  overflow-x:auto; scroll-snap-type:x proximity; padding-bottom:10px; scrollbar-width:thin;
+}
+.destacadas .tarjeta { min-width:0; scroll-snap-align:start; }
+.destacadas .tarjeta:first-child { grid-column:auto; }
+.destacadas .tarjeta:first-child .foto { aspect-ratio:1.72; }
+.galeria-controles { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:9px; }
+.galeria-controles [data-galeria-paso] { min-width:44px; }
+@media (prefers-reduced-motion:no-preference) {
+  .maleta-visible { animation:vaiven-maleta 4.2s ease-in-out; }
+  @keyframes vaiven-maleta {
+    0%,100% { transform:translateY(0) rotate(0); }
+    28%,72% { transform:translateY(-7px) rotate(-3deg); }
+    50% { transform:translateY(-2px) rotate(2deg); }
+  }
+}
+[data-comparar-enlace][hidden] { display:none; }
+.opcion-viaje { display:grid; grid-template-rows:1fr auto; min-width:0; }
+.comparacion-acciones { display:flex; align-items:center; gap:6px 10px; flex-wrap:wrap; margin-top:7px; }
+.comparacion-acciones [aria-pressed="true"] { background:var(--verde-suave); border-color:#83a28c; }
+.comparacion-acciones [aria-pressed="true"]::before { content:"✓"; margin-right:5px; }
+.comparacion-acciones .texto-link { font-size:.82rem; }
+.comparacion-aviso { width:100%; color:var(--terracota); font-size:.81rem; }
+.comparacion-aviso:empty { display:none; }
+.comparador { padding-bottom:60px; }
+.comparador-cabezal { margin-block:0 18px; }
+.comparacion-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:14px; }
+.comparacion-viaje { min-width:0; background:var(--marfil); border:1px solid var(--linea); border-radius:14px; overflow:hidden; }
+.comparacion-viaje > img { width:100%; height:clamp(115px,14vw,180px); object-fit:cover; display:block; }
+.comparacion-datos { padding:16px; }
+.comparacion-datos h2 { font-size:clamp(1.75rem,3vw,2.5rem); min-height:2em; line-height:1; }
+.comparacion-datos dl { display:grid; gap:8px; margin:12px 0; }
+.comparacion-datos dl div { display:grid; gap:1px; padding-bottom:7px; border-bottom:1px solid var(--linea); }
+.comparacion-datos dt { font-size:.77rem; font-weight:740; color:var(--muted); }
+.comparacion-datos dd { margin:0; }
+.comparacion-precio dd { font-size:1.22rem; font-weight:800; font-variant-numeric:tabular-nums; }
+.comparacion-quitar { margin-top:11px; }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .tipo-break img { transition:transform .3s ease; }
+  .tipo-break:hover img { transform:scale(1.025); }
+}
+@media (max-width:760px) {
+  .tipos-break { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .tipo-break span { padding:9px 10px 11px; }
+  .viajeros-voces { grid-template-columns:minmax(0,1fr); gap:8px; }
+  .filtro-abordaje { grid-column:1/-1; }
+  .comparacion-datos h2 { min-height:0; }
+  .equipo-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+  .destacadas { grid-auto-columns:min(83%,320px); }
+}
 .portal-intro { display:flex; justify-content:space-between; align-items:end; gap:40px; padding-block:clamp(30px,4vw,61px) clamp(18px,2.2vw,34px); }
 .portal-intro h1 { font-size:clamp(4.2rem,8.9vw,9.5rem); line-height:.90; margin-top:.12em; text-wrap:initial; letter-spacing:-.048em; }
 .portal-intro h1 em { font-weight:400; color:#537561; }
@@ -142,6 +243,10 @@
 }
 .atlas-pin-town::before { background:#e4ead1; color:#173e31; border-color:#355c4b; width:24px; height:24px; min-width:24px; }
 .atlas-pin-town.seleccionado::before { background:#b8462c; color:#fffaf1; border-color:#fff5df; width:27px; height:27px; }
+@media (max-width:460px) {
+  .atlas[data-level="country"] .atlas-pin-state::before { width:22px; height:22px; min-width:22px; font-size:.66rem; }
+  .atlas[data-level="country"] .atlas-origen { display:none; }
+}
 .atlas-pin span { top:-14px; }
 .atlas-hover { z-index:6; position:absolute; pointer-events:none; padding:5px 9px; border-radius:6px; border:1px solid #cbd7c7; background:#fffdf2; color:#1c3e31; font-size:.72rem; font-weight:850; box-shadow:0 6px 12px #173b2a27; }
 .atlas-ruta { display:flex; flex-wrap:wrap; gap:3px 7px; align-items:center; color:#506258; font-size:.73rem; line-height:1.15; }

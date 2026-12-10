@@ -37,7 +37,7 @@ window.DTB_ATLAS = (() => {
     ["bernal", "Bernal y el semidesierto", "Querétaro", -99.94, 20.74, /ruta del vino y el queso|tzibanza|san joaquin/],
     ["huimilpan", "Huimilpan", "Querétaro", -100.29, 20.29, /huimilpan/],
     ["chignahuapan", "Chignahuapan", "Puebla", -98.03, 19.84, /chignahuapan/],
-    ["atlixco", "Atlixco", "Puebla", -98.43, 18.91, /villa iluminada/],
+    ["atlixco", "Atlixco", "Puebla", -98.43, 18.91, /villa iluminada|atlixco/],
     ["tlaxco", "Tlaxco", "Tlaxcala", -98.12, 19.61, /minas de tiza.*tlaxco/],
     ["lasestacas", "Las Estacas", "Morelos", -99.12, 18.73, /las estacas/],
     ["elgeiser", "Tecozautla", "Hidalgo", -99.64, 20.53, /el geiser/],
@@ -52,6 +52,7 @@ window.DTB_ATLAS = (() => {
     ["coatepec", "Coatepec", "Veracruz", -96.96, 19.45, /xico y coatepec/],
     ["atoyac", "Atoyac", "Veracruz", -96.77, 18.92, /^atoyac$/],
     ["coscomatepec", "Coscomatepec", "Veracruz", -97.05, 19.08, /coscomatepec/],
+    ["naolinco", "Naolinco", "Veracruz", -96.87, 19.65, /\bnaolinco\b/],
     ["zongolica", "Sierra de Zongolica", "Veracruz", -97.00, 18.67, /sotano (?:de )?popocatl/],
     ["colon", "Colón", "Querétaro", -100.05, 20.78, /los pilones/],
     ["penamiller", "Peñamiller", "Querétaro", -99.81, 21.05, /los panales/],
@@ -74,8 +75,26 @@ window.DTB_ATLAS = (() => {
   const byId = new Map(places.map(place => [place.id,place]));
   const standard = text=>window.DTB.standard(text);
   const stateByName=new Map(states.map(state=>[standard(state),state]));
-  const aliases={"edo mex":"Estado de México", "edomex":"Estado de México", "mexico":"Estado de México", "toluca":"Estado de México", "morelia":"Michoacán", "cdmx":"Ciudad de México"};
-  const stateFor = value=>stateByName.get(standard(value))||aliases[standard(value)];
+  const aliases=new Map([
+    ["edo mex","Estado de México"],["edomex","Estado de México"],["edo de mexico","Estado de México"],
+    ["estado mexico","Estado de México"],["estado mex","Estado de México"],["edo mexico","Estado de México"],
+    ["cdmx","Ciudad de México"],["cd de mexico","Ciudad de México"],["distrito federal","Ciudad de México"],["df","Ciudad de México"],["d f","Ciudad de México"],
+    ["veracruz de ignacio de la llave","Veracruz"],["michoacan de ocampo","Michoacán"],["coahuila de zaragoza","Coahuila"]
+  ]);
+  const sourceAliases=new Map([["mexico","Estado de México"],["toluca","Estado de México"],["morelia","Michoacán"]]);
+  const stateFor=value=>{
+    const key=standard(value);
+    return stateByName.get(key)||aliases.get(key)||sourceAliases.get(key);
+  };
+  const cleanLabel=value=>String(value ?? "").replace(/[\u115f\u1160\u200b-\u200d\ufeff]/g,"").replace(/\s+/g," ").trim();
+  const normalizeZone=value=>stateFor(value)||cleanLabel(value);
+  function normalizeOrigins(values) {
+    return [...new Set(values.map(value=>{
+      const key=standard(value);
+      if (key==="lopez portillo"||key==="lpez portillo") return "López Portillo";
+      return aliases.get(key)||stateByName.get(key)||cleanLabel(value);
+    }).filter(Boolean))];
+  }
 
   function importPlace(state, name) {
     const known=places.find(place=>place.state===state && standard(place.name)===standard(name));
@@ -86,7 +105,7 @@ window.DTB_ATLAS = (() => {
   }
   function destinations(trip) {
     const tagged=stateFor(trip.map?.state);
-    const name=String(trip.map?.destination||"").trim().slice(0,90);
+    const name=cleanLabel(trip.map?.destination).slice(0,90);
     const found=places.filter(place => place.pattern.test(standard(trip.title)));
     if (tagged && name) {
       const same=found.find(place=>place.state===tagged&&(standard(name)===standard(place.name)||standard(name).includes(standard(place.name))));
@@ -96,12 +115,68 @@ window.DTB_ATLAS = (() => {
     const state=tagged || verifiedStates.get(trip.id) || stateFor(trip.zone);
     return state ? [importPlace(state,name)] : [];
   }
-  const title = key => key.startsWith("estado:") ? key.slice(7) : key==="sin-ubicacion" ? "Por ubicar" : byId.get(key)?.name;
+  function canonicalKey(key) {
+    if (key?.startsWith("estado:")) {
+      const state=stateFor(key.slice(7));
+      return state ? "estado:"+state : undefined;
+    }
+    return key==="sin-ubicacion"||byId.has(key) ? key : undefined;
+  }
+  const title = key => key?.startsWith("estado:") ? stateFor(key.slice(7)) : key==="sin-ubicacion" ? "Por ubicar" : byId.get(key)?.name;
   function matches(trip,key) {
     if (!key) return true;
     const found = destinations(trip);
     if (key==="sin-ubicacion") return !found.length;
-    return key.startsWith("estado:") ? found.some(place => place.state === key.slice(7)) : found.some(place => place.id === key);
+    return key.startsWith("estado:") ? found.some(place => place.state === stateFor(key.slice(7))) : found.some(place => place.id === key);
   }
-  return {places, states, byId, statePoints, destinations, title, matches};
+
+  function placeNames(trips) {
+    const names=new Map(places.map(place=>[standard(place.name),place.id]));
+    for (const trip of trips) {
+      if (!trip.map?.destination) continue;
+      for (const place of destinations(trip)) names.set(standard(place.name),place.id);
+    }
+    for (const [name,state] of [...stateByName,...aliases]) names.set(name,"estado:"+state);
+    return names;
+  }
+
+  function findPlaces(text,trips,{whole=false}={}) {
+    const query=standard(text), names=placeNames(trips);
+    if (names.has(query)) return [names.get(query)];
+    if (whole||!query) return [];
+    let remaining=" "+query+" ";
+    const found=new Set();
+    for (const [name,key] of [...names].sort(([a],[b])=>b.length-a.length)) {
+      const word=" "+name+" ";
+      if (!remaining.includes(word)) continue;
+      found.add(key);
+      remaining=remaining.replace(word," ");
+    }
+    // Una localidad mencionada junto a su estado identifica la selección más específica.
+    const parents=new Set([...found].map(key=>byId.get(key)?.state).filter(Boolean).map(state=>"estado:"+state));
+    return [...found].filter(key=>query.includes(" o ")||!parents.has(key));
+  }
+
+  function oneEdit(a,b) {
+    if (a===b||Math.abs(a.length-b.length)>1) return false;
+    const i=[...a].findIndex((char,index)=>char!==b[index]);
+    if (i<0) return b.length===a.length+1;
+    if (a.length===b.length) {
+      return a.slice(i+1)===b.slice(i+1)
+        || (a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2));
+    }
+    return a.length>b.length ? a.slice(i+1)===b.slice(i) : a.slice(i)===b.slice(i+1);
+  }
+  function suggestPlace(text,trips) {
+    const words=standard(text).split(" ").filter(word=>/^[a-z]{5,}$/.test(word));
+    const names=placeNames(trips), candidates=new Set();
+    for (const word of words) {
+      if (names.has(word)) continue;
+      for (const [name,key] of names) {
+        if (!name.includes(" ")&&oneEdit(word,name)) candidates.add(key);
+      }
+    }
+    return candidates.size===1 ? [...candidates][0] : undefined;
+  }
+  return {places, states, byId, statePoints, destinations, title, matches, canonicalKey, normalizeZone, normalizeOrigins, findPlaces, suggestPlace};
 })();

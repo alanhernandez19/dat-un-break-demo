@@ -55,7 +55,7 @@ window.DTBAtlas = (() => {
     return {scheduled,byPlace,byState,unknown};
   }
 
-  function mount(root,trips,link) {
+  function mount(root,trips,link,initialSelection,compareControls) {
     if (!root) return;
     const view=root.querySelector("[data-relieve]"), pane=root.querySelector("[data-place]");
     const route=root.querySelector("[data-atlas-ruta]"), stateSelect=root.querySelector("#atlas-estado");
@@ -67,7 +67,11 @@ window.DTBAtlas = (() => {
     const browse=(key="")=>link("viajes",{mapa:key,period:"upcoming"});
     const details=trip=>link("salida/"+trip.id);
     function dateLine(trip) {return `${D.dateText(trip.date,"short")} · ${D.tripDays(trip.days)}`;}
-    function photo(trip) {return `<a href="${safe(details(trip))}" class="atlas-imagen" aria-label="Ver ficha de ${safe(trip.title)}"><img src="${safe(window.DTBInicio.asset(trip.image))}" alt="" loading="lazy" decoding="async"></a>`;}
+    function photo(trip) {
+      const asset=window.DTBInicio.asset;
+      const alternate=trip.fallbackImage&&trip.fallbackImage!==trip.image ? ` data-foto-alterna="${safe(asset(trip.fallbackImage))}"` : "";
+      return `<a href="${safe(details(trip))}" class="atlas-imagen" aria-label="Ver ficha de ${safe(trip.title)}"><img src="${safe(asset(trip.image))}"${alternate} alt="" loading="lazy" decoding="async"></a>`;
+    }
     function cta(url,label) {return `<a class="boton pino atlas-enlace" href="${safe(url)}">${safe(label)} ${arrow}</a>`;}
     function featured() {
       const trip=data.byPlace.get("huasteca")?.trips[0] || data.scheduled[0];
@@ -97,7 +101,8 @@ window.DTBAtlas = (() => {
         <article class="atlas-tour">${photo(trip)}<div class="atlas-datos"><span class="atlas-estado">${safe(trip.category)}</span><h3>${safe(trip.title)}</h3>
           ${group.length>1?`<div class="atlas-busqueda"><label for="atlas-fecha">Fecha de salida</label><select id="atlas-fecha">${dateOptions}</select></div>`:""}
           <div class="atlas-salida"><span>${safe(dateLine(trip))}</span><strong>${safe(D.formatPrice(trip.price))} MXN por persona</strong></div>
-          ${cta(details(trip),"Ver ficha del tour")}</div></article></div>`;
+          ${cta(details(trip),"Ver ficha del tour")}
+          ${compareControls?.(trip)||""}</div></article></div>`;
     }
     function stateMarker(name) {
       const trips=data.byState.get(name).trips;
@@ -133,6 +138,7 @@ window.DTBAtlas = (() => {
       root.querySelector(".atlas-panel").scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
     }
     function selectState(name,fromMap=false) {
+      initialSelection=undefined;
       state=name; placeId=""; tourKey=""; departureId=""; stateSelect.value=name;
       hint.hidden=true;
       render();
@@ -142,6 +148,7 @@ window.DTBAtlas = (() => {
     function selectPlace(id,fromMap=false) {
       const chosen=data.byPlace.get(id);
       if (!chosen) return;
+      initialSelection=undefined;
       placeId=id; state=chosen.state; tourKey=""; departureId=""; stateSelect.value=state;
       hint.hidden=true;
       render();
@@ -152,6 +159,9 @@ window.DTBAtlas = (() => {
       data=index(source);
       if (placeId&&!data.byPlace.has(placeId)) {placeId=""; tourKey=""; departureId="";}
       rebuildStateList();
+      const initial=A.canonicalKey(initialSelection);
+      if (initial?.startsWith("estado:")) return selectState(A.title(initial));
+      if (data.byPlace.has(initial)) return selectPlace(initial);
       render();
     }
     root.addEventListener("click",event=>{
@@ -222,13 +232,14 @@ window.DTBAtlas = (() => {
   }
   function spreadMarkers(view,nodes) {
     const width=view.clientWidth,height=view.clientHeight;
+    const separation=width<=460?27:31;
     const chosen=[];
     for (const node of nodes) {
       if (node.hidden) continue;
       const x=parseFloat(node.style.left)*width/100, y=parseFloat(node.style.top)*height/100;
       let nextX=x,nextY=y;
-      const free=(a,b)=>chosen.every(([cx,cy])=>Math.hypot(a-cx,b-cy)>=27);
-      if (!free(x,y)) for (let i=1;i<=28;i++) {
+      const free=(a,b)=>chosen.every(([cx,cy])=>Math.hypot(a-cx,b-cy)>=separation);
+      if (!free(x,y)) for (let i=1;i<=60;i++) {
         const angle=i*2.39996, radius=8*Math.sqrt(i);
         const a=x+Math.cos(angle)*radius,b=y+Math.sin(angle)*radius;
         if (a>14&&a<width-14&&b>20&&b<height-17&&free(a,b)) {nextX=a;nextY=b;break;}

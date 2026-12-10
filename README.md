@@ -28,9 +28,17 @@ En el mapa puedes girar el relieve, cambiar a una vista cenital y entrar a un es
 
 El catálogo ofrece lista, calendario, filtros, fichas y galerías. El asistente acepta texto y respuestas guiadas, y abre una página de recomendaciones con las preferencias aplicadas. Desde cada ficha puedes calcular el total del grupo y abrir un mensaje en WhatsApp para consultar disponibilidad con la agencia.
 
+El mapa, el buscador y el asistente comparten las etiquetas de destino. Puedes empezar por «Edo. Méx.» o «Puebla» y luego escribir «solo sábados». Si hay un error de una letra con una coincidencia clara, el asistente pide confirmación. La conversación vive en la página. Las salidas y sus detalles vienen del catálogo público y los cupos se consultan con la agencia.
+
+En recomendaciones se muestran los resultados y las preferencias aplicadas. «Editar filtros» abre el catálogo con esa misma búsqueda.
+
+El filtro «Cuándo» reúne días y fin de semana. Se pueden comparar hasta tres salidas desde el catálogo, el mapa o sus fichas. El comparador muestra localidad, fecha, duración y precio por persona, con acceso directo al destino en el mapa.
+
+El carrusel de próximas salidas y la galería de cada viaje tienen controles propios. Los retratos del equipo, la maleta y el gráfico de testimonios provienen de la web pública de DaT Un Break y se sirven con el demo.
+
 ## Datos
 
-La página consulta la misma fuente pública de productos que utiliza la web de la agencia. Se muestran las salidas vigentes de esa publicación. Si falla la consulta, se usa la captura incluida del 8 de diciembre de 2026, con 125 salidas y 109 fichas con información detallada. Algunas fotos adicionales de las galerías se cargan desde el sitio original. Confirma disponibilidad, condiciones y puntos de encuentro directamente con DaT Un Break.
+La página consulta la misma fuente pública de productos que utiliza la web de la agencia. Si falla la consulta, muestra solo las salidas vigentes de la captura del 8 de diciembre de 2026. Da prioridad a descripciones y fotos válidas del catálogo actual y conserva la información local como respaldo. Confirma disponibilidad, condiciones y puntos de encuentro directamente con DaT Un Break.
 
 ## Cómo etiquetar nuevas salidas
 

@@ -4,7 +4,7 @@ window.DTBCatalogoVivo = (()=>{
   const endpoint="https://backend.leadconnectorhq.com/products/public?locationId=10FfRFwQOe9wtn0DY8XL";
   const pageSize=100;
   const months=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
-  const categories=[[/senderismo|trekking/,"Senderismo"],[/pueblo magico/,"Pueblos mágicos"],[/balneario/,"Balnearios"],[/playa/,"Playas"],[/hospedaje tematico/,"Hospedaje temático"],[/aventur/,"Aventura"]];
+  const categories=[[/senderismo|trekking/,"Senderismo"],[/pueblos? magicos?/,"Pueblos mágicos"],[/balneario/,"Balnearios"],[/playa/,"Playas"],[/hospedaje tematico/,"Hospedaje temático"],[/aventur/,"Aventura"]];
   const parser=new DOMParser();
   const fields=["INICIO","COL","ABORDAJE","MAPA"];
 
@@ -17,7 +17,15 @@ window.DTBCatalogoVivo = (()=>{
   const tag=(text,key)=>text.match(new RegExp("\\["+key+"\\]([\\s\\S]*?)\\[/"+key+"\\]","i"))?.[1].trim()||"";
   const strip=(text,key)=>text.replace(new RegExp("\\["+key+"\\][\\s\\S]*?\\[/"+key+"\\]","gi"),"");
   const cleanLine=text=>text.replace(/\s+/g," ").trim();
-  const httpsPicture=value=>typeof value==="string" && /^https:\/\//i.test(value) ? value : "";
+  function httpsPicture(value) {
+    if (typeof value!=="string"||!/^https:\/\//i.test(value)) return "";
+    try {
+      const url=new URL(value);
+      return url.protocol==="https:"&&!url.username&&!url.password ? url.href : "";
+    } catch {
+      return "";
+    }
+  }
 
   function dateFrom(text,D) {
     if (D.dateValid(text)) return text;
@@ -29,7 +37,7 @@ window.DTBCatalogoVivo = (()=>{
     return D.dateValid(iso)?iso:"";
   }
   function normalize(product,previous) {
-    const D=window.DTB;
+    const D=window.DTB, A=window.DTB_ATLAS;
     const id=String(product._id||""), title=cleanLine(String(product.name||""));
     const amount=Number(product.amount), price=product.amount==null||!Number.isFinite(amount)?previous?.price:amount;
     if (!/^[0-9a-f]{24}$/i.test(id)||!title||!Number.isFinite(price)||price<0||product.isAvailable===false||(product.currency&&product.currency!=="MXN")) return null;
@@ -43,23 +51,28 @@ window.DTBCatalogoVivo = (()=>{
     const foundCategory=categories.find(([pattern])=>pattern.test(D.standard(cols.join(" "))));
     const originalPhoto=httpsPicture(product.image)||httpsPicture(product.medias?.[0]?.url);
     const oldGallery=previous?.gallery||[];
-    const gallery=Array.isArray(product.medias) ? product.medias.map(media=>httpsPicture(media?.url)).filter(url=>url&&url!==originalPhoto).slice(0,10) : oldGallery;
+    const media=Array.isArray(product.medias)?product.medias:[];
+    const photos=media.map(item=>httpsPicture(item?.url)).filter(url=>url&&url!==originalPhoto);
+    const gallery=photos.length ? [...new Set(photos)].slice(0,10) : oldGallery;
     let narrative=fields.reduce(strip,text);
     const sections=[];
     narrative=narrative.replace(/\[(P|FAQ)\]([\s\S]*?)\[\/\1\]/gi,(_,type,part)=>{
       const divider=part.indexOf("|");
-      const label=type==="P"&&divider>0?cleanLine(part.slice(0,divider)):type==="FAQ"?"Información publicada":"Información del viaje";
-      const lines=(type==="P"&&divider>0?part.slice(divider+1):part).split(/\n|\|/).map(cleanLine).filter(Boolean);
+      const kind=type.toUpperCase();
+      const titled=kind==="P"&&divider>0;
+      const label=titled?cleanLine(part.slice(0,divider)):kind==="FAQ"?"Información publicada":"Información del viaje";
+      const lines=(titled?part.slice(divider+1):part).split(/\n|\|/).map(cleanLine).filter(Boolean);
       if (lines.length) sections.push([label,lines]);
       return "";
     });
     const description=narrative.split(/\n/).map(cleanLine).filter(Boolean).slice(0,45);
-    return {id,title,date,price,zone:zone||previous?.zone||"",days:Number(explicitDays)||previous?.days||(/full break|weekend break/.test(D.standard(cols.join(" ")))?2:1),
+    return {id,title,date,price,zone:A.normalizeZone(zone||previous?.zone),days:Number(explicitDays)||previous?.days||(/full break|weekend break/.test(D.standard(cols.join(" ")))?2:1),
       category:foundCategory?.[1]||previous?.category||"Aventura",categoryVerified:Boolean(foundCategory)||previous?.categoryVerified||false,
-      origins:previous?.origins||[],image:previous?.image||originalPhoto||"assets/foto-0a691bae190a.webp",gallery,
-      description:previous?.description?.length?previous.description:description,
-      sections:previous?.sections?.length?previous.sections:sections,
-      ...(state ? {map:{state,destination:destination||""}} : {})};
+      origins:A.normalizeOrigins(tag(text,"ABORDAJE").split("|")),image:originalPhoto||previous?.image||"assets/foto-0a691bae190a.webp",
+      fallbackImage:previous?.image||"assets/foto-0a691bae190a.webp",gallery,
+      description:description.length?description:previous?.description||[],
+      sections:sections.length?sections:previous?.sections||[],
+      ...(state ? {map:{state:A.normalizeZone(state),destination:destination||""}} : {})};
   }
   async function page(offset,signal) {
     const response=await fetch(`${endpoint}&limit=${pageSize}&offset=${offset}`,{signal,credentials:"omit"});

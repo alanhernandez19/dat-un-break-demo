@@ -34,6 +34,7 @@
     && !Number.isNaN(dateFrom(iso).getTime()) && dateFrom(iso).toISOString().slice(0,10) === iso;
   const formatPrice = (value) => currency.format(value);
   const categories = ["Senderismo","Pueblos mágicos","Balnearios","Playas","Aventura","Hospedaje temático"];
+  const months = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 
   function weekendBounds(current) {
     const weekday = dayOf(current);
@@ -44,17 +45,20 @@
   function filterTrips(trips, filters = {}, current = today()) {
     const [saturday,sunday] = weekendBounds(current);
     const query = standard(filters.q);
+    const origin = standard(filters.origin);
     return trips.filter((t) => {
       const weekday = dayOf(t.date);
       const words = standard([t.title,t.category].join(" "));
       return (!query || query.split(" ").every(word => words.includes(word)))
         && (!filters.category || t.category === filters.category)
+        && (!origin || t.origins?.some(place=>standard(place)===origin))
         && (!filters.days || t.days === Number(filters.days) || filters.days === "2+" && t.days >= 2)
         && (!filters.budget || t.price <= Number(filters.budget))
         && (!filters.date || t.date === filters.date)
         && (!filters.month || t.date.startsWith(filters.month))
         && (filters.period !== "upcoming" || t.date >= current)
         && (filters.period !== "weekend" || t.date >= current && t.date >= saturday && t.date <= sunday)
+        && (filters.day !== "viernes" || weekday === 5)
         && (filters.day !== "sabado" || weekday === 6)
         && (filters.day !== "domingo" || weekday === 0)
         && (filters.day !== "semana" || weekday > 0 && weekday < 6);
@@ -78,7 +82,9 @@
   function tagsFor(filters, count = 0) {
     return [
       filters.category && "tipo:" + standard(filters.category).replace(/ /g,"-"),
+      filters.mapa && "destino:" + filters.mapa,
       filters.date && "fecha:" + filters.date,
+      filters.month && "mes:" + filters.month,
       filters.day && "dia:" + filters.day,
       filters.period === "weekend" && "periodo:fin-de-semana",
       filters.budget && "max-por-persona:" + filters.budget,
@@ -100,6 +106,7 @@
     ];
     const type = choices.find(([pattern]) => pattern.test(clean));
     if (type) extracted.category = type[1];
+    if (/\bviernes\b/.test(clean)) extracted.day = "viernes";
     if (/\b(sabado|sabados)\b/.test(clean)) extracted.day = "sabado";
     if (/\b(domingo|domingos)\b/.test(clean)) extracted.day = "domingo";
     if (/entre semana|lunes a viernes/.test(clean)) extracted.day = "semana";
@@ -119,7 +126,6 @@
       if (dateValid(iso)) extracted.date = iso;
     }
     if (!extracted.date) {
-      const months=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
       const written=clean.match(new RegExp("\\b(\\d{1,2}) de (" + months.join("|") + ")(?: de (\\d{4}))?\\b"));
       if (written) {
         const suffix="-"+String(months.indexOf(written[2])+1).padStart(2,"0")+"-"+written[1].padStart(2,"0");
@@ -128,21 +134,27 @@
         if (dateValid(iso)) extracted.date=iso;
       }
     }
+    if (!extracted.date) {
+      const relative=clean.match(/\b(pasado manana|manana|hoy)\b/);
+      if (relative) extracted.date=shift(current,{"pasado manana":2,manana:1,hoy:0}[relative[1]]);
+      const writtenMonth=clean.match(new RegExp("\\b(" + months.join("|") + ")(?: de (\\d{4}))?\\b"));
+      if (!extracted.date&&writtenMonth) {
+        const month=String(months.indexOf(writtenMonth[1])+1).padStart(2,"0");
+        const year=Number(writtenMonth[2]||current.slice(0,4));
+        extracted.month=(writtenMonth[2]||month>=current.slice(5,7)?year:year+1)+"-"+month;
+      }
+    }
     if (extracted.date) { delete extracted.day; delete extracted.period; }
     if (/\b(un dia|1 dia|ida y vuelta)\b/.test(clean)) extracted.days = "1";
     if (/\b(dos dias|2 dias|varios dias)\b/.test(clean)) extracted.days = "2+";
     return extracted;
   }
 
-  function sourceURL(trip) {
-    return "https://datunbreak.com.mx/product-details/product/" + encodeURIComponent(trip.id);
-  }
-
   function whatsApp() {
     return "https://wa.link/2dsys9";
   }
 
-  const api={standard,today,tripDays,dateText,monthText,formatPrice,categories,filterTrips,groupsFor,amount,tagsFor,parseMessage,sourceURL,whatsApp,dateFrom,dayOf,shift,dateValid};
+  const api={standard,today,tripDays,dateText,monthText,formatPrice,categories,filterTrips,groupsFor,amount,tagsFor,parseMessage,whatsApp,dateFrom,dayOf,shift,dateValid};
   if (typeof module !== "undefined") module.exports=api;
   else root.DTB=api;
 })(globalThis);

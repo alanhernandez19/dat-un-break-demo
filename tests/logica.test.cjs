@@ -39,6 +39,7 @@ test("Combina filtros del catálogo, ordena por precio y respeta la fecha vigent
   assert.deepEqual(ids(D.filterTrips(fixture,{q:"CUETZÁLAN pueblos",period:"weekend",sort:"price"},current)),["b","a"]);
   assert.deepEqual(ids(D.filterTrips(fixture,{category:"Pueblos mágicos",days:"2+",budget:900,month:"2026-12"},current)),["b"]);
   assert.deepEqual(ids(D.filterTrips(fixture,{date:"2026-12-11",day:"semana"},current)),["c"]);
+  assert.deepEqual(ids(D.filterTrips(fixture,{day:"viernes",period:"upcoming"},current)),["c"]);
   assert.deepEqual(ids(D.filterTrips(fixture,{period:"weekend"},"2026-12-13")),["b"]);
   assert.deepEqual(ids(D.filterTrips(fixture,{period:"upcoming"},current)),["c","a","b"]);
 });
@@ -77,6 +78,38 @@ test("Mapa: ubicación conocida, etiqueta explícita, dos estados y destino sin 
   assert.equal(atlas.matches({title:"Viaje nuevo"},"sin-ubicacion"),true);
   assert.equal(atlas.states.length,32);
   assert.equal(atlas.statePoints.size,32);
+});
+
+test("Estados y etiquetas equivalentes comparten la misma búsqueda",()=>{
+  for (const alias of ["Edomex","Edo. Méx.","Estado de México","EDO DE MEXICO\u1160"]) {
+    assert.equal(atlas.normalizeZone(alias),"Estado de México");
+    assert.deepEqual(Array.from(atlas.findPlaces(alias,trips,{whole:true})),["estado:Estado de México"]);
+  }
+  assert.equal(atlas.canonicalKey("estado:edo. mex"),"estado:Estado de México");
+  assert.deepEqual(Array.from(atlas.normalizeOrigins(["CDMX","Cd. de México","Edomex","Edo. Méx.","Lpez portillo","López Portillo"])),
+    ["Ciudad de México","Estado de México","López Portillo"]);
+  assert.deepEqual(Array.from(atlas.findPlaces("PUEBLA para dos el sábado",trips)),["estado:Puebla"]);
+  assert.deepEqual(Array.from(atlas.findPlaces("Cuetzalán Puebla",trips)),["cuetzalan"]);
+  assert.equal(atlas.normalizeZone("Un lugar no confirmado"),"Un lugar no confirmado");
+  const naolinco={title:"Naolinco Circuito de Cascadas",zone:"Puebla"};
+  assert.equal(atlas.matches(naolinco,"estado:Veracruz"),true);
+  assert.equal(atlas.matches(naolinco,"estado:Puebla"),false);
+});
+
+test("Ortografía: sugiere destinos claros sin interpretar palabras ajenas",()=>{
+  assert.equal(atlas.suggestPlace("¿Hay tours a Puevla para dos?",trips),"estado:Puebla");
+  assert.equal(atlas.suggestPlace("Pueblla",trips),"estado:Puebla");
+  assert.equal(atlas.suggestPlace("Puelba",trips),"estado:Puebla");
+  assert.equal(atlas.suggestPlace("comprar equipaje",trips),undefined);
+  assert.equal(atlas.suggestPlace("Puevla o Veracrus",trips),undefined);
+  assert.deepEqual(Array.from(atlas.findPlaces("Puebla o Veracruz",trips)).sort(),["estado:Puebla","estado:Veracruz"]);
+});
+
+test("El asistente entiende un día relativo y pasa al siguiente año cuando corresponde",()=>{
+  assert.deepEqual(D.parseMessage("salidas mañana",current),{date:"2026-12-10"});
+  assert.deepEqual(D.parseMessage("tours los viernes",current),{day:"viernes"});
+  assert.deepEqual(D.parseMessage("sábados en enero",current),{day:"sabado",month:"2027-01"});
+  assert.deepEqual(D.parseMessage("pasado mañana", "2026-12-31"),{date:"2027-01-02"});
 });
 
 test("Integridad de todas las salidas y sus imágenes locales",()=>{
