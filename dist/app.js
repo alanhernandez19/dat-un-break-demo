@@ -56,8 +56,7 @@ const questions = [
   ["¿Hasta cuándo puedo reservar?","La agencia puede recibir consultas mientras haya lugares. Pregunta por la fecha que te interesa para confirmar el cupo."],
   ["¿Puedo celebrar una ocasión especial?","Consulta con el equipo al reservar si viajas por un cumpleaños, aniversario u otra ocasión."]
 ];
-const daysOfWeek=[["semana","Entre semana (lun–vie)"],["viernes","Viernes"],["sabado","Sábados"],["domingo","Domingos"]];
-const whenOptions=[["","Cualquier día"],...daysOfWeek,["weekend","Este fin de semana"],["weekend:sabado","Este sábado"],["weekend:domingo","Este domingo"]];
+const whenOptions=[["semana","Entre semana"],["weekend:sabado","Este sábado"],["weekend:domingo","Este domingo"]];
 const daysOptions = [["","Cualquier duración"],["1","1 día"],["2+","2 días o más"]];
 let visibleCards = 12;
 let previousRoute = "";
@@ -103,10 +102,10 @@ function select(name, label, values, current = "", id = name) {
   return '<div><label for="' + e(id) + '">' + e(label) + '</label><select name="' + e(name) + '" id="' + e(id) + '">' + options(values,current) + "</select></div>";
 }
 function whenSelect(filters={},id="cuando") {
-  const day=filters.day||"";
-  const value=filters.period==="weekend"
-    ? (day==="sabado"||day==="domingo" ? "weekend:"+day : "weekend") : day;
-  return select("cuando","Cuándo",whenOptions,value,id);
+  const current=filters.period==="weekend" ? "weekend:"+filters.day : filters.day;
+  const value=whenOptions.some(([key])=>key===current) ? current : "";
+  return `<div><label for="${id}">Cuándo</label><select name="cuando" id="${id}">
+    <option value="" disabled hidden${value?"":" selected"}>Seleccionar</option>${options(whenOptions,value)}</select></div>`;
 }
 function input(name,label,value="",attrs="",classes="") {
   return '<div class="' + e(classes) + '"><label for="f-' + e(name) + '">' + e(label) + '</label><input id="f-' + e(name) + '" name="' + e(name) + '" value="' + e(value) + '" ' + attrs + "></div>";
@@ -912,12 +911,16 @@ document.addEventListener("submit",event=>{
   if (form.id==="buscar-inicio" || form.id==="filtrar") {
     event.preventDefault();
     const params=Object.fromEntries(new FormData(form).entries());
-    if (params.cuando==="weekend"||params.cuando?.startsWith("weekend:")) {
-      params.period="weekend";
-      params.day=params.cuando.split(":")[1]||"";
-    } else if (params.cuando) params.day=params.cuando;
-    delete params.cuando;
     const {params:before}=route();
+    if (params.cuando?.startsWith("weekend:")) {
+      params.period="weekend";
+      params.day=params.cuando.split(":")[1];
+    } else if (params.cuando) params.day=params.cuando;
+    else if (form.id==="filtrar") {
+      params.period=before.period;
+      params.day=before.day;
+    }
+    delete params.cuando;
     if (before.view && form.id==="filtrar") params.view=before.view;
     if (params.date) delete params.month;
     go("viajes",params);

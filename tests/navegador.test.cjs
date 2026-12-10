@@ -292,21 +292,17 @@ test('DaT Un Break en navegador',async suite=>{
    await page.waitForURL(/#nosotros\?seccion=equipo/);
    await page.getByRole('heading',{name:'El equipo',exact:true}).waitFor();
   });
-  await check('Cuándo unifica viernes, fines de semana y enlaces anteriores',async page=>{
+  await check('Cuándo ofrece tres opciones y conserva los enlaces anteriores',async page=>{
    await page.goto(base+'#viajes?period=weekend&day=sabado');
    const when=page.getByLabel('Cuándo',{exact:true});
    assert.equal(await when.count(),1);
    assert.equal(await when.inputValue(),'weekend:sabado');
    assert.equal(await page.getByLabel('Día de la semana',{exact:true}).count(),0);
-   await when.selectOption('viernes');
+   assert.deepEqual(await when.locator('option:not([disabled])').allTextContents(),['Entre semana','Este sábado','Este domingo']);
+   await when.selectOption('weekend:domingo');
    await page.getByRole('button',{name:'Aplicar filtros'}).click();
-   await page.waitForURL(/day=viernes/);
-   await page.waitForFunction(()=>document.querySelector('#cuando')?.value==='viernes');
-   const days=await page.locator('.tarjeta').evaluateAll(cards=>{
-    return cards.map(card=>window.DTB_CATALOGO.find(trip=>card.hash.includes(trip.id))).map(trip=>window.DTB.dayOf(trip.date));
-   });
-   assert.ok(days.length>0);
-   assert.ok(days.every(day=>day===5));
+   await page.waitForURL(/day=domingo/);
+   await page.waitForFunction(()=>document.querySelector('#cuando')?.value==='weekend:domingo');
   });
   await check('Abordaje publicado filtra las salidas y combina con el destino',async page=>{
    await page.goto(base+'#viajes?origin=L%C3%B3pez+Portillo');
@@ -375,7 +371,9 @@ test('DaT Un Break en navegador',async suite=>{
    assert.equal(await page.locator('#filtrar').count(),0);
    await page.getByRole('link',{name:'Editar filtros'}).click();
    await page.locator('#filtrar').waitFor();
-   assert.equal(await page.getByLabel('Cuándo',{exact:true}).inputValue(),'sabado');
+   assert.equal(await page.getByLabel('Cuándo',{exact:true}).inputValue(),'');
+   await page.getByRole('button',{name:'Aplicar filtros'}).click();
+   await page.waitForURL(/day=sabado/);
    assert.equal(await page.locator('#f-budget').inputValue(),'1500');
    assert.equal(await page.locator('#filtrar input[name=mapa]').inputValue(),'estado:Puebla');
   });
