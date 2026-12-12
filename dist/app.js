@@ -101,11 +101,23 @@ function options(values, selected = "") {
 function select(name, label, values, current = "", id = name) {
   return '<div><label for="' + e(id) + '">' + e(label) + '</label><select name="' + e(name) + '" id="' + e(id) + '">' + options(values,current) + "</select></div>";
 }
+function whenValue(filters) {
+  return filters.period==="weekend" ? "weekend:"+(filters.day||"") : filters.day;
+}
+function whenLabel(filters) {
+  const choice=whenOptions.find(([key])=>key===whenValue(filters));
+  if (choice) return choice[1];
+  if (filters.period==="weekend") return "Este fin de semana";
+  return {viernes:"Viernes",sabado:"Sábado",domingo:"Domingo"}[filters.day]||"";
+}
+function whenCriteria(value) {
+  return value?.startsWith("weekend:") ? {period:"weekend",day:value.split(":")[1]} : value ? {day:value} : {};
+}
 function whenSelect(filters={},id="cuando") {
-  const current=filters.period==="weekend" ? "weekend:"+filters.day : filters.day;
+  const current=whenValue(filters);
   const value=whenOptions.some(([key])=>key===current) ? current : "";
   return `<div><label for="${id}">Cuándo</label><select name="cuando" id="${id}">
-    <option value="" disabled hidden${value?"":" selected"}>Seleccionar</option>${options(whenOptions,value)}</select></div>`;
+    <option value="" disabled hidden${value?"":" selected"}>${e(value?"Seleccionar":whenLabel(filters)||"Seleccionar")}</option>${options(whenOptions,value)}</select></div>`;
 }
 function input(name,label,value="",attrs="",classes="") {
   return '<div class="' + e(classes) + '"><label for="f-' + e(name) + '">' + e(label) + '</label><input id="f-' + e(name) + '" name="' + e(name) + '" value="' + e(value) + '" ' + attrs + "></div>";
@@ -306,8 +318,7 @@ function filterSummary(filters, count) {
   return [
     filters.mapa ? Atlas.title(filters.mapa):"",filters.category,filters.origin,filters.date ? D.dateText(filters.date,"short"):"",
     !filters.date&&/^\d{4}-\d{2}$/.test(filters.month||"")&&D.dateValid(filters.month+"-01") ? D.monthText(filters.month) : "",
-    {viernes:"Viernes",sabado:"Sábado",domingo:"Domingo",semana:"Entre semana"}[filters.day],
-    filters.period === "weekend" ? "Este fin de semana":"",
+    whenLabel(filters),
     Number(filters.budget)>0 ? "Hasta " + D.formatPrice(Number(filters.budget)) + " por persona":"",
     Number(count)>0 ? D.amount(count) + (D.amount(count)===1 ? " viajero" : " viajeros") : ""
   ].filter(Boolean);
@@ -544,7 +555,7 @@ function stopGallery() {
 const guidedSteps = [
   {key:"name",prompt:"¿Cómo te llamas?", choices:[["","Omitir nombre"]]},
   {key:"category",prompt:"¿Qué tipo de viaje te gustaría?"},
-  {key:"day",prompt:"¿Qué días puedes viajar? Puedes elegir abajo o escribir una fecha.",choices:[["viernes","Viernes"],["sabado","Sábado"],["domingo","Domingo"],["semana","Entre semana"],["","Cualquier día"]]},
+  {key:"day",prompt:"¿Qué días puedes viajar? Puedes elegir abajo o escribir una fecha.",choices:[...whenOptions,["","Cualquier día"]]},
   {key:"count",prompt:"¿Cuántas personas viajan?",choices:[[1,"1 persona"],[2,"2 personas"],[3,"3 personas"],[4,"4 personas"],[5,"5 personas"],[6,"6 personas"]]}
 ];
 
@@ -696,7 +707,7 @@ function applyCriteria(parsed) {
   if (criteria.mapa) delete chatSession.filters.q;
   if (criteria.date) chatSession.filters=drop(chatSession.filters,"day","period","month");
   else if (criteria.month) chatSession.filters=drop(chatSession.filters,"date","period");
-  else if (criteria.day||criteria.period) delete chatSession.filters.date;
+  else if (criteria.day||criteria.period) chatSession.filters=drop(chatSession.filters,"date","day","period");
   if (criteria.period==="weekend") delete chatSession.filters.month;
   chatSession.filters={...chatSession.filters,...criteria};
   chatSession.step=-1;
@@ -708,10 +719,10 @@ function applyGuided(value,label) {
   if (!step) return;
   chatMessage(label || "Sin preferencia",true);
   if (step.key === "name") chatSession.name=String(value).trim().replace(/^(?:me llamo|mi nombre es|soy)\s+/i,"").slice(0,40);
-  else if (step.key === "day" && D.dateValid(String(value))) {
-    delete chatSession.filters.day;
-    delete chatSession.filters.period;
-    chatSession.filters.date=value;
+  else if (step.key === "day") {
+    chatSession.filters=drop(chatSession.filters,"day","period","date");
+    if (D.dateValid(String(value))) chatSession.filters.date=value;
+    else Object.assign(chatSession.filters,whenCriteria(value));
   }
   else if (step.key === "count") chatSession.count=D.amount(value);
   else if (value) chatSession.filters[step.key]=value;
@@ -912,10 +923,7 @@ document.addEventListener("submit",event=>{
     event.preventDefault();
     const params=Object.fromEntries(new FormData(form).entries());
     const {params:before}=route();
-    if (params.cuando?.startsWith("weekend:")) {
-      params.period="weekend";
-      params.day=params.cuando.split(":")[1];
-    } else if (params.cuando) params.day=params.cuando;
+    if (params.cuando) Object.assign(params,whenCriteria(params.cuando));
     else if (form.id==="filtrar") {
       params.period=before.period;
       params.day=before.day;

@@ -372,6 +372,7 @@ test('DaT Un Break en navegador',async suite=>{
    await page.getByRole('link',{name:'Editar filtros'}).click();
    await page.locator('#filtrar').waitFor();
    assert.equal(await page.getByLabel('Cuándo',{exact:true}).inputValue(),'');
+   assert.equal(await page.locator('#cuando option:checked').textContent(),'Sábado');
    await page.getByRole('button',{name:'Aplicar filtros'}).click();
    await page.waitForURL(/day=sabado/);
    assert.equal(await page.locator('#f-budget').inputValue(),'1500');
@@ -429,13 +430,18 @@ test('DaT Un Break en navegador',async suite=>{
    await chat.getByRole('button',{name:'Ayúdame a elegir'}).click();
    await chat.getByRole('button',{name:'Omitir nombre'}).click();
    await chat.getByRole('button',{name:'Pueblos mágicos'}).click();
-   await chat.getByRole('button',{name:'Cualquier día'}).click();
+   assert.deepEqual(await chat.locator('#chat-acciones button').allTextContents(),['Entre semana','Este sábado','Este domingo','Cualquier día']);
+   await chat.getByRole('button',{name:'Este sábado',exact:true}).click();
    await chat.getByRole('button',{name:'2 personas'}).click();
    await chat.getByRole('button',{name:'Abrir mis recomendaciones'}).click();
    await waitText(page,'main h1','Viajes recomendados');
    const params=new URLSearchParams(new URL(page.url()).hash.split('?')[1]);
    assert.equal(params.get('category'),'Pueblos mágicos');
    assert.equal(params.get('count'),'2');
+   assert.equal(params.get('day'),'sabado');
+   assert.equal(params.get('period'),'weekend');
+   assert.ok((await page.locator('.recomendaciones-resumen').innerText()).includes('Este sábado'));
+   assert.ok(!(await page.locator('.recomendaciones-resumen').innerText()).includes('Este fin de semana'));
   });
   await check('El inicio tiene un límite de espera y ofrece recargar',async page=>{
    await page.clock.install({time:referenceDate});
